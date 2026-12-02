@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { generate } from './model';
+import { localizedBonds } from './localized';
 import './style.css';
 import { applyLanguage, t } from './i18n';
 applyLanguage();
@@ -30,8 +31,19 @@ const carbon=new THREE.MeshStandardMaterial({color:0xc1d3e3,roughness:.36,metaln
 const bondMat=new THREE.MeshStandardMaterial({color:0x718da6,roughness:.55});
 const seamMat=new THREE.MeshStandardMaterial({color:0xffa65a,roughness:.55});
 const orbitalMats=[0x53b7ff,0xed7bc6].map(color=>new THREE.MeshStandardMaterial({color,transparent:true,opacity:.45,depthWrite:false,roughness:.6}));
+const doubleMat=new THREE.MeshStandardMaterial({color:0xffd77d,roughness:.55});
+const doubleRod=new THREE.CylinderGeometry(.012,.012,1,9);
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+const cloudMeshes:THREE.Mesh[]=[];
+// Two smooth semi-transparent envelopes per side, not an electron-density solver.
+const cloudLayers=[{offset:.073,opacity:.14},{offset:.112,opacity:.075}];
+for(const side of [-1,1])for(const layer of cloudLayers){
+ const geo=new THREE.PlaneGeometry(1,1,128,24);const mat=new THREE.MeshBasicMaterial({color:0x62d6bb,transparent:true,opacity:layer.opacity,side:THREE.DoubleSide,depthWrite:false});
+ const mesh=new THREE.Mesh(geo,mat);mesh.userData.offset=side*layer.offset;mesh.frustumCulled=false;cloudGroup.add(mesh);cloudMeshes.push(mesh);
+}
 const highlight=new THREE.Mesh(new THREE.SphereGeometry(.057,18,12),new THREE.MeshBasicMaterial({color:0x76f9d4,wireframe:true}));highlight.visible=false;scene.add(highlight);
-let model=generate(10,5,3),atoms:THREE.InstancedMesh,bonds:THREE.InstancedMesh,seams:THREE.InstancedMesh,orbitals:THREE.InstancedMesh[]=[];
+let model=generate(10,5,3),atoms:THREE.InstancedMesh,bonds:THREE.InstancedMesh,seams:THREE.InstancedMesh,orbitals:THREE.InstancedMesh[]=[],doubleBonds:THREE.InstancedMesh;
+let bondingMode:'deloc'|'local'='deloc';let matchOpen=new Set<number>(),matchClosed=new Set<number>();
 let positions:THREE.Vector3[]=[], selected=-1,rolling=false,start=0,from=0;
 const dummy=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),zaxis=new THREE.Vector3(0,0,1);
 function make(geo:THREE.BufferGeometry,mat:THREE.Material,count:number){const mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,count));mesh.count=count;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);return mesh;}
@@ -44,6 +56,8 @@ function rebuild(reset=false){
   bonds=make(rod,bondMat,model.bonds.filter(e=>!e.seam).length);
   seams=make(rod,seamMat,model.bonds.filter(e=>e.seam).length);
   orbitals=orbitalMats.map(mat=>make(lobe,mat,model.atoms.length));
+  matchOpen=localizedBonds(model.atoms.length,model.bonds,false);matchClosed=localizedBonds(model.atoms.length,model.bonds,true);
+  doubleBonds=make(doubleRod,doubleMat,2*Math.max(matchOpen.size,matchClosed.size));
   positions=model.atoms.map(()=>new THREE.Vector3());selected=-1;highlight.visible=false;
   $('nv').textContent=String(model.n);$('mv').textContent=String(model.m);$('lenv').textContent=model.length.toFixed(2);
   $('diam').textContent=(2*model.R).toFixed(3)+' nm';$('angle').textContent=model.angle.toFixed(1)+'°';$('count').textContent=String(model.atoms.length);
@@ -52,26 +66,47 @@ function rebuild(reset=false){
 }
 function resetView(){const span=Math.max(model.length,model.C,1);controls.target.set(0,0,0);camera.up.set(0,1,0);camera.position.set(span*.68,span*.36,span*1.35);controls.update();}
 function position(u:number,v:number,f:number,out:THREE.Vector3){const q=u-model.C/2,k=2*Math.PI*f/model.C;if(f<1e-7)return out.set(q,v-model.length/2,0);const t=k*q;return out.set(Math.sin(t)/k,v-model.length/2,-2*Math.sin(t/2)**2/k+f*model.R);}
+function normalAt(u:number,f:number,out=new THREE.Vector3()){const angle=2*Math.PI*f*(u/model.C-.5);return out.set(Math.sin(angle),0,Math.cos(angle));}
+function updateCloud(f:number){
+ const visible=bondingMode==='deloc'&&input('showCloud').checked;cloudGroup.visible=visible;if(!visible)return;
+ const p=new THREE.Vector3(),n=new THREE.Vector3();
+ for(const mesh of cloudMeshes){const geo=mesh.geometry,coords=geo.getAttribute('position'),uv=geo.getAttribute('uv');
+  for(let j=0;j<coords.count;j++){const u=uv.getX(j)*model.C,v=uv.getY(j)*model.length;position(u,v,f,p).addScaledVector(normalAt(u,f,n),mesh.userData.offset);coords.setXYZ(j,p.x,p.y,p.z);}
+  coords.needsUpdate=true;
+ }
+}
+function updateMode(){
+ const deloc=bondingMode==='deloc';$('mode-deloc').setAttribute('aria-pressed',String(deloc));$('mode-local').setAttribute('aria-pressed',String(!deloc));$('deloc-options').hidden=!deloc;
+ $('mode-note').textContent=t(deloc?'delocNote':'localNote');$('orbital-legend').hidden=!deloc||!input('showPi').checked;$('cloud-legend').hidden=!deloc||!input('showCloud').checked;$('double-legend').hidden=deloc;
+}
 function updateGeometry(){
   const f=val('roll')/100,closed=f>=.999999;
   $('rollv').textContent=Math.round(f*100)+'%';
   for(let i=0;i<model.atoms.length;i++){
     const p=model.atoms[i],pos=position(p.u,p.v,f,positions[i]);dummy.position.copy(pos);dummy.quaternion.identity();dummy.scale.setScalar(1);dummy.updateMatrix();atoms.setMatrixAt(i,dummy.matrix);
-    if(input('showPi').checked){
-      const t=2*Math.PI*f*(p.u/model.C-.5),normal=new THREE.Vector3(Math.sin(t),0,Math.cos(t));
-      for(let j=0;j<2;j++){dummy.position.copy(pos).addScaledVector(normal,j===0?.078:-.078);dummy.quaternion.setFromUnitVectors(zaxis,normal);dummy.scale.set(.032,.032,.061);dummy.updateMatrix();orbitals[j].setMatrixAt(i,dummy.matrix);}
+    if(bondingMode==='deloc'&&input('showPi').checked){
+      const normal=normalAt(p.u,f);
+      for(let j=0;j<2;j++){dummy.position.copy(pos).addScaledVector(normal,j===0?.078:-.078);dummy.quaternion.setFromUnitVectors(zaxis,normal);dummy.scale.set(.045,.045,.069);dummy.updateMatrix();orbitals[j].setMatrixAt(i,dummy.matrix);}
     }
   }
-  let ib=0,is=0;
-  for(const e of model.bonds){if(e.seam&&!closed)continue;const a=positions[e.a],b=positions[e.b],d=new THREE.Vector3().subVectors(b,a);
-    dummy.position.copy(a).add(b).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);dummy.updateMatrix();(e.seam?seams:bonds).setMatrixAt(e.seam?is++:ib++,dummy.matrix);
+  let ib=0,is=0,idouble=0,visibleEdges=0;
+  const match=closed?matchClosed:matchOpen;
+  for(const [edgeIndex,e] of model.bonds.entries()){if(e.seam&&!closed)continue;const a=positions[e.a],b=positions[e.b],d=new THREE.Vector3().subVectors(b,a);
+    visibleEdges++;
+    dummy.position.copy(a).add(b).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);
+    if(bondingMode==='local'&&match.has(edgeIndex)){
+      // Place the two rods tangentially to the sheet, perpendicular to the bond.
+      const n=normalAt(model.atoms[e.a].u,f).add(normalAt(model.atoms[e.b].u,f)).normalize();
+      const offset=new THREE.Vector3().crossVectors(d,n).normalize().multiplyScalar(.018);
+      const center=dummy.position.clone();for(const sign of [-1,1]){dummy.position.copy(center).addScaledVector(offset,sign);dummy.updateMatrix();doubleBonds.setMatrixAt(idouble++,dummy.matrix);}
+    }else{dummy.updateMatrix();(e.seam?seams:bonds).setMatrixAt(e.seam?is++:ib++,dummy.matrix);}
   }
-  seams.count=is;bonds.count=ib;
+  seams.count=is;bonds.count=ib;doubleBonds.count=idouble;doubleBonds.visible=input('showBonds').checked&&bondingMode==='local';
   atoms.visible=input('showAtoms').checked;bonds.visible=input('showBonds').checked;seams.visible=bonds.visible;
   seams.material=input('showSeam').checked?seamMat:bondMat;
-  for(const o of orbitals)o.visible=input('showPi').checked;
-  for(const o of [atoms,bonds,seams,...orbitals]){o.instanceMatrix.needsUpdate=true;o.boundingSphere=null;o.boundingBox=null;}
-  $('bondCount').textContent=String(ib+is);updateSelection();
+  for(const o of orbitals)o.visible=bondingMode==='deloc'&&input('showPi').checked;
+  for(const o of [atoms,bonds,seams,doubleBonds,...orbitals]){o.instanceMatrix.needsUpdate=true;o.boundingSphere=null;o.boundingBox=null;}
+  $('bondCount').textContent=String(visibleEdges);updateCloud(f);updateMode();updateSelection();
 }
 function updateSelection(){
   const box=$('selection');highlight.visible=selected>=0&&atoms.visible;
@@ -83,7 +118,9 @@ function updateSelection(){
   box.textContent='C #'+(selected+1)+' / '+t('neighbors')+': '+ids.length+'\n'+t('bondLengths')+': '+(vs.map(v=>v.length().toFixed(4)+' nm').join(' / ')||'—')+'\n'+t('bondAngles')+': '+(angles.join(' / ')||'—');box.style.whiteSpace='pre-line';
 }
 for(const id of ['n','m','len'])input(id).addEventListener('input',()=>rebuild());
-for(const id of ['showAtoms','showBonds','showPi','showSeam'])input(id).addEventListener('change',updateGeometry);
+for(const id of ['showAtoms','showBonds','showPi','showCloud','showSeam'])input(id).addEventListener('change',updateGeometry);
+$('mode-deloc').onclick=()=>{bondingMode='deloc';input('showCloud').checked=true;updateGeometry();};
+$('mode-local').onclick=()=>{bondingMode='local';updateGeometry();};
 function setRoll(v:number){input('roll').value=String(v);updateGeometry();}
 function stop(){rolling=false;$('play').textContent=t('play');}
 input('roll').addEventListener('input',()=>{stop();updateGeometry();});
@@ -100,7 +137,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dow
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();controls.handleResize();};
 new ResizeObserver(resize).observe(stage);
 rebuild(true);resize();
-for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateSelection();};
+for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateMode();updateSelection();};
 renderer.setAnimationLoop((time)=>{if(rolling){const t=Math.min(1,(time-start)/2400),smooth=t*t*(3-2*t);setRoll(from+(100-from)*smooth);if(t===1)stop();}const dt=lastFrameTime===undefined?0:Math.min(.05,Math.max(0,(time-lastFrameTime)/1000));lastFrameTime=time;
   if(autoRotate&&!interacting){const angle=2*Math.PI*.65/60*dt;camera.position.sub(controls.target).applyAxisAngle(spinAxis,angle).add(controls.target);camera.up.applyAxisAngle(spinAxis,angle);}
   controls.update();renderer.render(scene,camera);});

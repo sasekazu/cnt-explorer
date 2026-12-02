@@ -1,5 +1,14 @@
 export type Lang = 'en' | 'ja';
 const messages = {
+  "modeTitle": ["結合モデル","Bonding model"],
+  "delocalized": ["非局在化π電子","Delocalized π"],
+  "localized": ["Kekulé共鳴構造","Kekulé form"],
+  "delocNote": ["全結合をσ骨格として表示。π電子は格子全体に非局在化します。","All bonds share a σ framework; π electrons are delocalized across the lattice."],
+  "localNote": ["単結合・二重結合で表した共鳴構造の一例です。実際に固定した二重結合があるわけではありません。開放端では未割当の原子が残ることがあります。","One formal Kekulé-like resonance pattern, not fixed physical double bonds. Some atoms at open ends may remain unmatched."],
+  "cloud": ["π電子雲（模式図）","Delocalized π cloud (schematic)"],
+  "cloudNote": ["電子雲は面の両側への広がりを示す模式図であり、電子密度の計算結果ではありません。","The cloud illustrates extension on both sides of the lattice; it is not calculated electron density."],
+  "cloudLegend": ["π電子雲（両側）","π cloud (both sides)"],
+  "doubleLegend": ["形式的な二重結合","Formal double bond"],
   "subtitle": [
     "グラフェンからカーボンナノチューブへ",
     "From graphene to carbon nanotubes"
@@ -77,8 +86,8 @@ const messages = {
     "Tube"
   ],
   "seamNote": [
-    "継ぎ目の結合は円筒が閉じたときに表示されます。",
-    "Seam bonds appear when the tube is fully closed."
+    "継ぎ目の結合は円筒が閉じると表示されます。他の結合と同じ種類です。",
+    "Seam bonds appear when the tube closes. They are the same type as the other bonds."
   ],
   "orbitals": [
     "03　結合・軌道",
@@ -93,8 +102,8 @@ const messages = {
     "σ bonds (framework)"
   ],
   "pi": [
-    "p軌道（模式図）",
-    "p orbitals (schematic)"
+    "各原子のp軌道（模式図）",
+    "Individual p orbitals (schematic)"
   ],
   "seams": [
     "継ぎ目を色分け",
