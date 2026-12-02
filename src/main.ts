@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { generate } from './model';
 import { localizedBonds } from './localized';
+import { updateElectronic, renderElectronic } from './electronic-view';
 import './style.css';
 import { applyLanguage, t } from './i18n';
 applyLanguage();
@@ -62,7 +63,7 @@ function rebuild(reset=false){
   $('nv').textContent=String(model.n);$('mv').textContent=String(model.m);$('lenv').textContent=model.length.toFixed(2);
   $('diam').textContent=(2*model.R).toFixed(3)+' nm';$('angle').textContent=model.angle.toFixed(1)+'°';$('count').textContent=String(model.atoms.length);
   $('structure').textContent='('+model.n+', '+model.m+')  '+model.type;
-  updateGeometry();if(reset)resetView();
+  updateGeometry();updateElectronic(model.n,model.m);if(reset)resetView();
 }
 function resetView(){const span=Math.max(model.length,model.C,1);controls.target.set(0,0,0);camera.up.set(0,1,0);camera.position.set(span*.68,span*.36,span*1.35);controls.update();}
 function position(u:number,v:number,f:number,out:THREE.Vector3){const q=u-model.C/2,k=2*Math.PI*f/model.C;if(f<1e-7)return out.set(q,v-model.length/2,0);const t=k*q;return out.set(Math.sin(t)/k,v-model.length/2,-2*Math.sin(t/2)**2/k+f*model.R);}
@@ -137,7 +138,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dow
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();controls.handleResize();};
 new ResizeObserver(resize).observe(stage);
 rebuild(true);resize();
-for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateMode();updateSelection();};
+for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateMode();updateSelection();renderElectronic();};
 renderer.setAnimationLoop((time)=>{if(rolling){const t=Math.min(1,(time-start)/2400),smooth=t*t*(3-2*t);setRoll(from+(100-from)*smooth);if(t===1)stop();}const dt=lastFrameTime===undefined?0:Math.min(.05,Math.max(0,(time-lastFrameTime)/1000));lastFrameTime=time;
   if(autoRotate&&!interacting){const angle=2*Math.PI*.65/60*dt;camera.position.sub(controls.target).applyAxisAngle(spinAxis,angle).add(controls.target);camera.up.applyAxisAngle(spinAxis,angle);}
   controls.update();renderer.render(scene,camera);});

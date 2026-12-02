@@ -1,5 +1,22 @@
 export type Lang = 'en' | 'ja';
 const messages = {
+  "electronicTitle": ["05　電子バンド構造","05  Electronic structure"],
+  "electronicSubtitle": ["π電子・最近接タイトバインディング近似","π electrons · nearest-neighbor tight binding"],
+  "gap": ["バンドギャップ","Band gap"],
+  "metal": ["金属型（近似）","Metallic (approx.)"],
+  "semi": ["半導体型（近似）","Semiconducting (approx.)"],
+  "bandTitle": ["電子バンド E(k)","Electronic bands E(k)"],
+  "dosTitle": ["電子状態密度 (DOS)","Density of states (DOS)"],
+  "conduction": ["伝導帯","Conduction"],
+  "valence": ["価電子帯","Valence"],
+  "axisEnergy": ["エネルギー (eV)","Energy (eV)"],
+  "axisK": ["軸方向波数 k (nm⁻¹)","Axial k (nm⁻¹)"],
+  "axisDos": ["状態数 / (eV・原子)","States / (eV·atom)"],
+  "electronicNote": ["閉じた無限長CNTの計算です。巻き上げ率・表示長さ・結合表示モードには依存しません。最近接ホッピング 2.7 eV、曲率・スピン軌道相互作用・端部・電子相互作用は無視。図は低エネルギー側の最大12組のバンドと全バンドのDOS（平滑化）です。","Calculated for an infinite, closed CNT, independent of the roll, displayed length and bonding view. Nearest-neighbor hopping 2.7 eV; curvature, spin–orbit coupling, ends and electron interactions omitted. Plots show up to 12 low-energy band pairs and the smoothed DOS of all bands."],
+  "metalNote": ["(n − m) が3の倍数：この近似ではバンドが接触します。非アームチェア型では曲率による小さなギャップが生じる場合があります。","(n − m) is divisible by 3: bands touch in this approximation. Curvature may open a small gap in non-armchair tubes."],
+  "semiNote": ["フェルミ準位（0 eV）付近にバンドギャップが存在します。","A band gap separates the bands near the Fermi level (0 eV)."],
+  "energyRange": ["表示エネルギー範囲","Energy window"],
+  "fermi": ["フェルミ準位","Fermi level"],
   "modeTitle": ["結合モデル","Bonding model"],
   "delocalized": ["非局在化π電子","Delocalized π"],
   "localized": ["Kekulé共鳴構造","Kekulé form"],
@@ -142,8 +159,8 @@ const messages = {
     "WebGL is unavailable. Check your browser settings."
   ],
   "footer": [
-    "理想グラフェンの C–C 距離 0.142 nm。円筒への幾何学的写像であり、構造緩和・電子状態計算は行いません。開放端の未終端原子を含みます。",
-    "Ideal graphene C–C distance: 0.142 nm. Geometric mapping to a cylinder only; no structural relaxation or electronic-state calculation. Open, unpassivated ends."
+    "理想グラフェンの C–C 距離 0.142 nm。円筒への幾何学的写像であり、原子構造は緩和していません。電子バンドは別途近似計算します。開放端の未終端原子を含みます。",
+    "Ideal graphene C–C distance: 0.142 nm. Geometric mapping to a cylinder only; no structural relaxation. Electronic bands are calculated separately in an approximate model. Open, unpassivated ends."
   ]
 } as const;
 export type MessageKey = keyof typeof messages;
