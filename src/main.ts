@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generate } from './model';
 import './style.css';
+import { applyLanguage, t } from './i18n';
+applyLanguage();
 const $ = <T extends HTMLElement=HTMLElement>(id:string) => document.getElementById(id) as T;
 const input=(id:string)=> $<HTMLInputElement>(id);
 const val=(id:string)=>Number(input(id).value);
@@ -9,7 +11,7 @@ const stage=$('stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b111b);
 const camera=new THREE.PerspectiveCamera(42,1,.01,100);
 let renderer:THREE.WebGLRenderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('error').textContent='WebGL を利用できません。ブラウザの設定をご確認ください。';throw e;}
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('error').textContent=t('webgl');throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotateSpeed=.65;
 scene.add(new THREE.HemisphereLight(0xcce8ff,0x374052,2.2));
@@ -27,7 +29,7 @@ let positions:THREE.Vector3[]=[], selected=-1,rolling=false,start=0,from=0;
 const dummy=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),zaxis=new THREE.Vector3(0,0,1);
 function make(geo:THREE.BufferGeometry,mat:THREE.Material,count:number){const mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,count));mesh.count=count;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);return mesh;}
 function rebuild(reset=false){
-  rolling=false;$('play').textContent='再生';
+  rolling=false;$('play').textContent=t('play');
   input('m').max=input('n').value;if(val('m')>val('n'))input('m').value=input('n').value;
   model=generate(val('n'),val('m'),val('len'));
   for(const obj of [...group.children]){group.remove(obj);if(obj instanceof THREE.InstancedMesh)obj.dispose();}
@@ -66,20 +68,20 @@ function updateGeometry(){
 }
 function updateSelection(){
   const box=$('selection');highlight.visible=selected>=0&&atoms.visible;
-  if(selected<0){box.textContent='原子をクリックして結合長・結合角を確認。';return;}
+  if(selected<0){box.textContent=t('select');return;}
   const p=positions[selected];highlight.position.copy(p);
   const ids=model.bonds.filter(e=>(!e.seam||val('roll')===100)&&(e.a===selected||e.b===selected)).map(e=>e.a===selected?e.b:e.a);
   const vs=ids.map(i=>positions[i].clone().sub(p)),angles:string[]=[];
   for(let i=0;i<vs.length;i++)for(let j=i+1;j<vs.length;j++)angles.push((vs[i].angleTo(vs[j])*180/Math.PI).toFixed(1)+'°');
-  box.textContent='C #'+(selected+1)+' ／ 隣接 '+ids.length+' 原子\n結合長：'+(vs.map(v=>v.length().toFixed(4)+' nm').join(' / ')||'—')+'\n結合角：'+(angles.join(' / ')||'—');box.style.whiteSpace='pre-line';
+  box.textContent='C #'+(selected+1)+' / '+t('neighbors')+': '+ids.length+'\n'+t('bondLengths')+': '+(vs.map(v=>v.length().toFixed(4)+' nm').join(' / ')||'—')+'\n'+t('bondAngles')+': '+(angles.join(' / ')||'—');box.style.whiteSpace='pre-line';
 }
 for(const id of ['n','m','len'])input(id).addEventListener('input',()=>rebuild());
 for(const id of ['showAtoms','showBonds','showPi','showSeam'])input(id).addEventListener('change',updateGeometry);
 function setRoll(v:number){input('roll').value=String(v);updateGeometry();}
-function stop(){rolling=false;$('play').textContent='再生';}
+function stop(){rolling=false;$('play').textContent=t('play');}
 input('roll').addEventListener('input',()=>{stop();updateGeometry();});
 $('flat').onclick=()=>{stop();setRoll(0);};$('tube').onclick=()=>{stop();setRoll(100);};
-$('play').onclick=()=>{if(rolling){stop();return;}if(val('roll')===100)setRoll(0);from=val('roll');start=performance.now();rolling=true;$('play').textContent='停止';};
+$('play').onclick=()=>{if(rolling){stop();return;}if(val('roll')===100)setRoll(0);from=val('roll');start=performance.now();rolling=true;$('play').textContent=t('pause');};
 $('reset').onclick=resetView;$('spin').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('spin').setAttribute('aria-pressed',String(controls.autoRotate));};
 document.querySelectorAll<HTMLButtonElement>('[data-n]').forEach(btn=>btn.onclick=()=>{input('n').value=btn.dataset.n!;input('m').max=btn.dataset.n!;input('m').value=btn.dataset.m!;rebuild(true);});
 let down={x:0,y:0};const ray=new THREE.Raycaster();
@@ -91,4 +93,5 @@ renderer.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dow
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
 new ResizeObserver(resize).observe(stage);
 rebuild(true);resize();
+for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateSelection();};
 renderer.setAnimationLoop((time)=>{if(rolling){const t=Math.min(1,(time-start)/2400),smooth=t*t*(3-2*t);setRoll(from+(100-from)*smooth);if(t===1)stop();}controls.update();renderer.render(scene,camera);});

@@ -1,8 +1,24 @@
 # CNT Explorer
 
-カーボンナノチューブの原子構造・共有結合を観察する教材用 Web アプリ。Three.js / TypeScript / Vite。
+**[Launch the interactive web app / アプリを開く](https://sasekazu.github.io/cnt-explorer/)**
 
-## 実行
+https://sasekazu.github.io/cnt-explorer/
+
+An interactive educational visualization of carbon nanotube atomic structure and bonding. Built with Three.js, TypeScript and Vite. Available in English and Japanese.
+
+カーボンナノチューブの原子構造・共有結合を観察する教材用Webアプリ。英語・日本語に対応。
+
+## Features / 機能
+
+- Chirality indices (n, m), tube length, and zigzag / armchair / chiral presets — カイラル指数・長さ・構造の切替
+- Animated graphene-to-nanotube rolling with highlighted periodic seam bonds — 巻き上げアニメーションと継ぎ目の色分け
+- Interactive 3D rotation, zoom and atom selection — 3D操作と原子選択
+- Bond lengths, bond angles, diameter, and chiral angle — 結合長・結合角・直径・カイラル角
+- Schematic σ-bond framework and p orbitals — σ結合・p軌道の模式図
+
+## Local development / ローカル実行
+
+Requires Node.js 22.12 or later (22 LTS recommended).
 
 ```sh
 npm install
@@ -11,19 +27,10 @@ npm test
 npm run build
 ```
 
-## 機能
+## Model assumptions / モデルの前提
 
-- カイラル指数 (n,m)、長さの変更、Zigzag / Armchair / Chiral のプリセット
-- 平面グラフェンから円筒への巻き上げ。周期境界の結合を色分け
-- 3D 回転・ズーム、原子の選択、結合長・結合角
-- σ結合の骨格と p 軌道の模式図
+An ideal honeycomb graphene lattice with C–C distance 0.142 nm is rolled along the chiral vector Ch = n a1 + m a2. The diameter is |Ch| / π. Bonds follow the integer lattice topology with circumferential periodicity. Ends are open and unpassivated. Seam bonds appear only when fully closed. The model does not perform structural relaxation, force calculations, or electronic-state calculations. The two p-orbital lobes are schematic and do not depict computed electron density.
 
-## モデルの前提
+理想グラフェン格子（C–C 距離 0.142 nm）をカイラルベクトルに沿って円筒へ写像する幾何学モデル。周方向の周期境界を考慮し、開放端は未終端。構造緩和・力学解析・電子状態計算は行わない。p軌道は模式的な表示。
 
-C–C 距離 0.142 nm の理想蜂の巣格子を、Ch = n a1 + m a2 に沿って巻く幾何学モデル。直径 = |Ch| / π。整数格子の周期境界を用いて結合を生成する。端部は開放・未終端。巻き上げ中は継ぎ目の結合を非表示とする。曲率による弦長の変化は表示されるが、原子位置の構造緩和は未実装。p 軌道は局所法線方向の二葉模式図であり、量子化学計算や電子密度の可視化ではない。層数変更、力学解析、WebXR は今後の候補。
-
-参考: [Carbon nanotubes: properties, synthesis, purification, and medical applications (2014)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4141964/)
-
-## GitHub Pages
-
-Settings → Pages → Build and deployment → Source → GitHub Actions を選択し、Actions の Deploy CNT Explorer ワークフローを実行する。Vite の base は相対パス設定済み。
+Reference: [Carbon nanotubes: properties, synthesis, purification, and medical applications (2014)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4141964/)
