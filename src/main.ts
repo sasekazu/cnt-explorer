@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { generate } from './model';
 import './style.css';
 import { applyLanguage, t } from './i18n';
@@ -13,7 +13,14 @@ const camera=new THREE.PerspectiveCamera(42,1,.01,100);
 let renderer:THREE.WebGLRenderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('error').textContent=t('webgl');throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotateSpeed=.65;
+const controls=new TrackballControls(camera,renderer.domElement);
+// Trackball rotation has no polar-angle clamp and preserves camera roll.
+controls.rotateSpeed=2.5;controls.zoomSpeed=1.2;controls.panSpeed=.8;controls.staticMoving=true;
+controls.minDistance=.12;controls.maxDistance=60;
+let autoRotate=false,interacting=false,lastFrameTime:number|undefined;
+const spinAxis=new THREE.Vector3(0,1,0);
+controls.addEventListener('start',()=>{interacting=true;});
+controls.addEventListener('end',()=>{interacting=false;});
 scene.add(new THREE.HemisphereLight(0xcce8ff,0x374052,2.2));
 const light=new THREE.DirectionalLight(0xffffff,2.5);light.position.set(4,5,7);scene.add(light);
 const fill=new THREE.DirectionalLight(0x78c9ff,1.3);fill.position.set(-4,0,-4);scene.add(fill);
@@ -43,7 +50,7 @@ function rebuild(reset=false){
   $('structure').textContent='('+model.n+', '+model.m+')  '+model.type;
   updateGeometry();if(reset)resetView();
 }
-function resetView(){const span=Math.max(model.length,model.C,1);controls.target.set(0,0,0);camera.position.set(span*.68,span*.36,span*1.35);controls.update();}
+function resetView(){const span=Math.max(model.length,model.C,1);controls.target.set(0,0,0);camera.up.set(0,1,0);camera.position.set(span*.68,span*.36,span*1.35);controls.update();}
 function position(u:number,v:number,f:number,out:THREE.Vector3){const q=u-model.C/2,k=2*Math.PI*f/model.C;if(f<1e-7)return out.set(q,v-model.length/2,0);const t=k*q;return out.set(Math.sin(t)/k,v-model.length/2,-2*Math.sin(t/2)**2/k+f*model.R);}
 function updateGeometry(){
   const f=val('roll')/100,closed=f>=.999999;
@@ -82,7 +89,7 @@ function stop(){rolling=false;$('play').textContent=t('play');}
 input('roll').addEventListener('input',()=>{stop();updateGeometry();});
 $('flat').onclick=()=>{stop();setRoll(0);};$('tube').onclick=()=>{stop();setRoll(100);};
 $('play').onclick=()=>{if(rolling){stop();return;}if(val('roll')===100)setRoll(0);from=val('roll');start=performance.now();rolling=true;$('play').textContent=t('pause');};
-$('reset').onclick=resetView;$('spin').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('spin').setAttribute('aria-pressed',String(controls.autoRotate));};
+$('reset').onclick=resetView;$('spin').onclick=()=>{autoRotate=!autoRotate;$('spin').setAttribute('aria-pressed',String(autoRotate));};
 document.querySelectorAll<HTMLButtonElement>('[data-n]').forEach(btn=>btn.onclick=()=>{input('n').value=btn.dataset.n!;input('m').max=btn.dataset.n!;input('m').value=btn.dataset.m!;rebuild(true);});
 let down={x:0,y:0};const ray=new THREE.Raycaster();
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -90,8 +97,10 @@ renderer.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dow
   const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
   const hit=ray.intersectObject(atoms)[0];selected=hit?.instanceId??-1;updateSelection();
 });
-const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();controls.handleResize();};
 new ResizeObserver(resize).observe(stage);
 rebuild(true);resize();
 for(const lang of ['en','ja'] as const)$('lang-'+lang).onclick=()=>{applyLanguage(lang);$('play').textContent=t(rolling?'pause':'play');updateSelection();};
-renderer.setAnimationLoop((time)=>{if(rolling){const t=Math.min(1,(time-start)/2400),smooth=t*t*(3-2*t);setRoll(from+(100-from)*smooth);if(t===1)stop();}controls.update();renderer.render(scene,camera);});
+renderer.setAnimationLoop((time)=>{if(rolling){const t=Math.min(1,(time-start)/2400),smooth=t*t*(3-2*t);setRoll(from+(100-from)*smooth);if(t===1)stop();}const dt=lastFrameTime===undefined?0:Math.min(.05,Math.max(0,(time-lastFrameTime)/1000));lastFrameTime=time;
+  if(autoRotate&&!interacting){const angle=2*Math.PI*.65/60*dt;camera.position.sub(controls.target).applyAxisAngle(spinAxis,angle).add(controls.target);camera.up.applyAxisAngle(spinAxis,angle);}
+  controls.update();renderer.render(scene,camera);});
