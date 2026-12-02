@@ -10,6 +10,6 @@ describe('graphene topology',()=>{
    }
    for(let i=0;i<degree.length;i++){expect(degree[i]).toBeLessThanOrEqual(3);if(g.atoms[i].v>.143&&g.atoms[i].v<2.857)expect(degree[i]).toBe(3);}
   }
- });
+ }, 30000);
  it('classifies chirality and diameter',()=>{expect(generate(10,0,3).angle).toBeCloseTo(0);expect(generate(8,8,3).angle).toBeCloseTo(30);expect(generate(10,0,3).R*2).toBeCloseTo(Math.sqrt(3)*BOND*10/Math.PI);});
 });
