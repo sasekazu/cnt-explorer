@@ -10,6 +10,20 @@ const $ = <T extends HTMLElement=HTMLElement>(id:string) => document.getElementB
 const input=(id:string)=> $<HTMLInputElement>(id);
 const val=(id:string)=>Number(input(id).value);
 const stage=$('stage');
+const workspace=document.querySelector('main')!;
+for(const panel of ['controls','electronic'] as const){
+ $('workspace-'+panel).onclick=()=>{
+  workspace.dataset.panel=panel;
+  for(const id of ['controls','electronic'])$('workspace-'+id).setAttribute('aria-pressed',String(id===panel));
+ };
+}
+const controlPanel=$('control-panel');
+for(const tab of ['geometry','bonding'] as const){
+ $('control-'+tab).onclick=()=>{
+  controlPanel.dataset.controlTab=tab;
+  for(const id of ['geometry','bonding'])$('control-'+id).setAttribute('aria-pressed',String(id===tab));
+ };
+}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b111b);
 const camera=new THREE.PerspectiveCamera(42,1,.01,100);
 let renderer:THREE.WebGLRenderer;

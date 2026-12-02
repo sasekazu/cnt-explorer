@@ -1,5 +1,10 @@
 export type Lang = 'en' | 'ja';
 const messages = {
+  "workspaceControls": ["操作パネル","Controls"],
+  "workspaceElectronic": ["電子バンド","Electronic structure"],
+  "geometryTab": ["形状・巻き上げ","Geometry"],
+  "bondingTab": ["結合・軌道","Bonds & orbitals"],
+  "modelNotes": ["計算モデル・注意事項","Model notes"],
   "electronicTitle": ["05　電子バンド構造","05  Electronic structure"],
   "electronicSubtitle": ["π電子・最近接タイトバインディング近似","π electrons · nearest-neighbor tight binding"],
   "gap": ["バンドギャップ","Band gap"],

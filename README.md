@@ -13,6 +13,7 @@ An interactive educational visualization of carbon nanotube atomic structure and
 - Chirality indices (n, m), tube length, and zigzag / armchair / chiral presets — カイラル指数・長さ・構造の切替
 - Animated graphene-to-nanotube rolling with highlighted periodic seam bonds — 巻き上げアニメーションと継ぎ目の色分け
 - Interactive 3D rotation, zoom and atom selection — 3D操作と原子選択
+- Viewport-filling workspace with geometry/bonding tabs and a responsive electronic panel — 1画面に収まる操作・電子構造パネル
 - Bond lengths, bond angles, diameter, and chiral angle — 結合長・結合角・直径・カイラル角
 - Schematic σ-bond framework, individual p orbitals and delocalized π cloud — σ結合・p軌道・非局在π電子雲
 - Switch between delocalized bonding and a formal Kekulé-like single/double bond pattern — 非局在化モデル・Kekulé共鳴構造の比較
